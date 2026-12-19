@@ -1,0 +1,60 @@
+### Try these from IntelliJ Ultimate or VS Code REST Client, or use the Postman collection.
+### Since Step 2 the owner API needs your API key. Put the same value as TALKFOLIO_API_KEY here:
+@apiKey = paste-your-TALKFOLIO_API_KEY-here
+
+### 1. Create yourself as user number 1
+POST http://localhost:8080/api/users
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{ "username": "anmol", "name": "Anmol Kamalapuri", "headline": "B.Tech CSE student" }
+
+### 2. Add a public project
+POST http://localhost:8080/api/users/anmol/entries
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "type": "PROJECT",
+  "title": "TalkFolio",
+  "description": "A work log I update by talking to Claude",
+  "tags": ["java", "spring boot", "postgresql"],
+  "isPublic": true,
+  "extra": { "techStack": ["Spring Boot", "PostgreSQL"] }
+}
+
+### 3. Log today's learning
+POST http://localhost:8080/api/users/anmol/entries
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{ "type": "LEARNING", "title": "Learned binary search", "tags": ["dsa"], "isPublic": true }
+
+### 4. Add a private task (status defaults to TODO)
+POST http://localhost:8080/api/users/anmol/entries
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{ "type": "TASK", "title": "Solve 3 LeetCode problems" }
+
+### 5. Everything (owner view)
+GET http://localhost:8080/api/users/anmol/entries
+Authorization: Bearer {{apiKey}}
+
+### 6. Only tasks
+GET http://localhost:8080/api/users/anmol/entries?type=TASK
+Authorization: Bearer {{apiKey}}
+
+### 7. Public view: what your portfolio will show (no tasks!)
+GET http://localhost:8080/api/public/anmol/entries
+
+### 8. Mark task 3 as done (use the real id from step 4)
+PUT http://localhost:8080/api/users/anmol/entries/3
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{ "type": "TASK", "title": "Solve 3 LeetCode problems", "status": "DONE" }
+
+### 9. Delete it
+DELETE http://localhost:8080/api/users/anmol/entries/3
+Authorization: Bearer {{apiKey}}

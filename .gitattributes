@@ -1,0 +1,10 @@
+# Keep line endings consistent between Windows (your laptop) and Linux (GitHub, Render).
+# Every text file is stored with LF; Windows scripts keep CRLF so cmd.exe can run them.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
