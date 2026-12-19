@@ -1,6 +1,6 @@
 package com.talkfolio.user;
 
-import com.talkfolio.common.BadRequestException;
+import com.talkfolio.common.ConflictException;
 import com.talkfolio.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +17,7 @@ public class UserService {
     @Transactional
     public User create(UserDtos.CreateUserRequest req) {
         if (users.existsByUsername(req.username())) {
-            throw new BadRequestException("Username '" + req.username() + "' is already taken");
+            throw new ConflictException("Username '" + req.username() + "' is already taken");
         }
         return users.save(new User(req.username(), req.name(), req.headline()));
     }

@@ -5,16 +5,23 @@ import com.talkfolio.common.NotFoundException;
 import com.talkfolio.entry.EntryDtos.EntryRequest;
 import com.talkfolio.user.User;
 import com.talkfolio.user.UserService;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
 /**
  * The business logic. Controllers (and later the MCP server) call these methods,
  * so the rules live in ONE place.
+ *
+ * @Validated + @Valid: the request is checked HERE, not only in the controller.
+ * Claude's MCP tools call this service directly (they never pass through a controller),
+ * so this is the one place where every caller gets the same checks.
  */
 @Service
+@Validated
 public class EntryService {
 
     private final EntryRepository entries;
@@ -26,7 +33,7 @@ public class EntryService {
     }
 
     @Transactional
-    public Entry create(String username, EntryRequest req) {
+    public Entry create(String username, @Valid EntryRequest req) {
         User user = userService.getByUsername(username);
         Entry entry = new Entry(user, req.type());
         apply(entry, req);
@@ -58,7 +65,7 @@ public class EntryService {
     }
 
     @Transactional
-    public Entry update(String username, Long id, EntryRequest req) {
+    public Entry update(String username, Long id, @Valid EntryRequest req) {
         Entry entry = get(username, id);
         entry.setType(req.type());
         apply(entry, req);
