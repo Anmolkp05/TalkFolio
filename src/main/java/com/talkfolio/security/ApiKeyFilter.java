@@ -11,16 +11,20 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.List;
 
 /**
  * A simple "password at the door" for the app.
  *
  * Every request passes through this filter BEFORE it reaches a controller or the
- * MCP endpoint. If the request is for a protected path and doesn't carry the right
- * API key, we answer 401 Unauthorized and the request goes no further.
+ * MCP endpoint. If the request needs the key and doesn't carry the right one, we
+ * answer 401 Unauthorized and the request goes no further.
  *
- * Protected: /mcp (Claude) and /api/users/** (owner API: create, edit, delete).
- * Open:      /api/public/** (your portfolio website reads this, anyone may see it).
+ * DENY BY DEFAULT: every path needs the key, except a short allow-list of public
+ * paths (PUBLIC_PATHS). This is safer than listing the protected paths, because a
+ * new endpoint someone adds later is protected automatically, and any trick that
+ * makes a URL "look different" (see normalizedPath) can only make it MORE locked,
+ * never less.
  *
  * The key can be sent in any of these 3 ways:
  *   1. Header  "Authorization: Bearer <key>"   (standard, use this in Postman / MCP Inspector)
@@ -34,25 +38,35 @@ import java.security.MessageDigest;
 @Component
 public class ApiKeyFilter extends OncePerRequestFilter {
 
+    static final int MIN_KEY_LENGTH = 16;
+
+    /**
+     * Paths anyone may open without the key. Each entry matches itself and
+     * everything below it: "/api/public" matches "/api/public/anmol/entries".
+     */
+    static final List<String> PUBLIC_PATHS = List.of(
+            "/api/public",       // read-only public API (only public entries)
+            "/error"             // Spring's error page, so errors render as JSON, not 401
+    );
+
     private final byte[] expectedKey;
 
     public ApiKeyFilter(@Value("${talkfolio.api-key}") String apiKey) {
         // Fail fast: refuse to start without a real key, so we can never go online unprotected.
-        if (apiKey == null || apiKey.isBlank() || apiKey.length() < 16) {
-            throw new IllegalStateException(
-                    "Set the TALKFOLIO_API_KEY environment variable to a random string of at least 16 characters");
+        if (apiKey == null || apiKey.isBlank() || apiKey.strip().length() < MIN_KEY_LENGTH) {
+            throw new IllegalStateException("Set the TALKFOLIO_API_KEY environment variable to a random string of at least "
+                    + MIN_KEY_LENGTH + " characters");
         }
-        this.expectedKey = apiKey.getBytes(StandardCharsets.UTF_8);
+        this.expectedKey = apiKey.strip().getBytes(StandardCharsets.UTF_8);
     }
 
     /** Return true = this filter does NOT run for the request (it is allowed through). */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        boolean isProtected = path.equals("/mcp") || path.startsWith("/mcp/") || path.startsWith("/api/users");
         // CORS "preflight" checks from browsers (used by MCP Inspector) never carry the key.
+        // They only ask "may I call you?", they can't read or change any data.
         boolean isPreflight = "OPTIONS".equalsIgnoreCase(request.getMethod());
-        return !isProtected || isPreflight;
+        return isPreflight || isPublic(normalizedPath(request));
     }
 
     @Override
@@ -65,17 +79,45 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         }
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
+        response.setHeader("WWW-Authenticate", "Bearer");
         response.getWriter().write("{\"status\":401,\"detail\":\"Missing or wrong API key\"}");
+    }
+
+    /**
+     * The path the app will REALLY route to, after the web server cleaned it up.
+     *
+     * Why not request.getRequestURI()? That is the raw text the client typed, and
+     * clients can disguise a path:  "/mcp;x=1" or "/%6Dcp" both reach the /mcp
+     * endpoint, yet neither equals "/mcp" as text. An earlier version of this
+     * filter compared the raw text and could be bypassed exactly like that.
+     *
+     * getServletPath() + getPathInfo() is the version Tomcat already decoded
+     * (%6D -> m), normalised (removes "/./" and "/../") and stripped of ";params".
+     */
+    static String normalizedPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath() == null ? "" : request.getServletPath();
+        String pathInfo = request.getPathInfo() == null ? "" : request.getPathInfo();
+        String path = servletPath + pathInfo;
+        return path.isEmpty() ? "/" : path;
+    }
+
+    static boolean isPublic(String path) {
+        for (String publicPath : PUBLIC_PATHS) {
+            if (path.equals(publicPath) || path.startsWith(publicPath + "/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String extractKey(HttpServletRequest request) {
         String auth = request.getHeader("Authorization");
         if (auth != null && auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            return auth.substring(7).trim();
+            return auth.substring(7).strip();
         }
         String header = request.getHeader("X-API-Key");
         if (header != null) {
-            return header.trim();
+            return header.strip();
         }
         return request.getParameter("api_key");
     }
