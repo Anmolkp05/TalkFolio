@@ -46,6 +46,7 @@ public class ApiKeyFilter extends OncePerRequestFilter {
      */
     static final List<String> PUBLIC_PATHS = List.of(
             "/api/public",       // read-only public API (only public entries)
+            "/actuator/health",  // "are you alive?" checks from Render and the keep-awake pinger
             "/error"             // Spring's error page, so errors render as JSON, not 401
     );
 

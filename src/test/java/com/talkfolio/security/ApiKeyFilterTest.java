@@ -141,13 +141,13 @@ class ApiKeyFilterTest {
     class PublicPaths {
 
         @ParameterizedTest(name = "{0} is public")
-        @ValueSource(strings = {"/api/public", "/api/public/anmol/entries", "/error"})
+        @ValueSource(strings = {"/api/public", "/api/public/anmol/entries", "/actuator/health", "/actuator/health/liveness", "/error"})
         void openWithoutKey(String path) throws Exception {
             assertThat(run(request("GET", path)).passed()).isTrue();
         }
 
         @ParameterizedTest(name = "{0} is NOT public")
-        @ValueSource(strings = {"/api/publicity", "/api/public-secret", "/api", "/api/users/anmol/entries", "/errors"})
+        @ValueSource(strings = {"/api/publicity", "/api/public-secret", "/api", "/api/users/anmol/entries", "/errors", "/actuator/healthx", "/actuator/env"})
         void lookalikePathsAreNotPublic(String path) throws Exception {
             // "/api/publicity" starts with the TEXT "/api/public" but is a different path.
             assertThat(run(request("GET", path)).passed()).isFalse();

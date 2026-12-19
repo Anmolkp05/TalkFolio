@@ -14,7 +14,7 @@
 
     <groupId>com.talkfolio</groupId>
     <artifactId>talkfolio</artifactId>
-    <version>0.1.0</version>
+    <version>0.3.0</version>
     <name>TalkFolio</name>
     <description>A personal work log you update by talking to Claude</description>
 
@@ -68,6 +68,11 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+        </dependency>
+        <!-- Actuator (Step 3): health endpoints that Render and the keep-awake pinger call -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         <!-- PostgreSQL driver -->
         <dependency>
