@@ -1,0 +1,14 @@
+# Files Docker should NOT copy into the build. Keeps builds fast and
+# makes sure local secrets and build junk never end up inside the image.
+target/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+*.md
+requests.http
+talkfolio.postman_collection.json
+docker-compose.yml
