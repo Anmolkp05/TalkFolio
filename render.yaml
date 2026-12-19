@@ -1,0 +1,31 @@
+# Render "Blueprint": the whole hosting setup written as code.
+# In Render: New + > Blueprint > pick this repo, and Render creates the service
+# exactly as described here. Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: talkfolio
+    runtime: docker
+    plan: free                  # ₹0: 512 MB RAM, 0.1 CPU, sleeps after 15 min idle
+    region: singapore           # closest Render region to India
+    dockerfilePath: ./Dockerfile
+    # Render calls this to know the app is alive. Liveness does NOT touch the
+    # database, so it doesn't keep Neon awake.
+    healthCheckPath: /actuator/health/liveness
+    # Deploy only after GitHub Actions (tests) pass. Broken commits never go live.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Neon connection details. sync: false = Render asks you to paste them in
+      # its dashboard once. They are never stored in this file or in Git.
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Your secret API key: 64 hex characters you generate yourself (README, Deploy step 3).
+      # Not Render's generateValue: that makes base64 keys containing + / =, which
+      # break inside a URL (?api_key=...), where "+" turns into a space.
+      - key: TALKFOLIO_API_KEY
+        sync: false
+      - key: TALKFOLIO_USERNAME
+        value: anmol

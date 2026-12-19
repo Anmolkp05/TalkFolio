@@ -1,0 +1,57 @@
+# Continuous Integration: GitHub runs this on every push and pull request.
+# If any test fails, the commit gets a red ✗ on GitHub, and Render (set to
+# "deploy only after checks pass") will NOT deploy it. Broken code never goes live.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Only read access to the repo: CI never needs to write anything.
+permissions:
+  contents: read
+
+# If you push twice quickly, cancel the older run instead of running both.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Set up Java 21 (with Maven download cache)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # GitHub's Ubuntu runners have Docker, so Testcontainers can start
+      # the throwaway PostgreSQL exactly like on your laptop.
+      - name: Run all tests
+        run: mvn -B verify
+
+      - name: Upload test reports if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: target/surefire-reports/
+          retention-days: 7
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      # Builds the same image Render will build, so a broken Dockerfile is caught here first.
+      - name: Build the image
+        run: docker build -t talkfolio:ci .
