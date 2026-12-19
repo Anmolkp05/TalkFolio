@@ -3,7 +3,9 @@
 A personal work log (projects, achievements, daily learning, tasks) that you update by **talking to Claude**.
 Anyone can use it: a developer, a video editor, an engineer. Your public entries become your portfolio.
 
-**Status:** Step 2 of 4 is done. The backend REST API works with PostgreSQL, and Claude can now use it through an **MCP server** protected by an API key.
+**Status:** Step 3 of 4 in progress. The backend REST API and the **MCP server** are covered by automated tests, packaged with Docker, and ready to deploy for free on Render + Neon (section 8).
+
+![CI](https://github.com/Anmolkp05/TalkFolio/actions/workflows/ci.yml/badge.svg)
 
 ---
 
@@ -264,9 +266,106 @@ Also try the failure cases: connect without the header (expect a 401 error), and
 2. Add a tool `weekly_summary()` that returns how many entries of each type you added in the last 7 days.
 3. Change a tool description to something vague, like `"does stuff"`, and see how MCP Inspector shows it. Imagine Claude trying to pick tools from that list.
 
+## 8. Step 3: tests, security and going live
+
+### 8.1 The automated tests
+
+Run them all from IntelliJ (Maven tool window → *Lifecycle* → `test`) or a terminal: `mvn test`.
+**Docker Desktop must be running**, because the tests start their own throwaway PostgreSQL with
+[Testcontainers](https://testcontainers.com/). Your local `talkfolio` database is never touched.
+
+| Test class | What it proves |
+|---|---|
+| `ApiKeyFilterTest` | Key formats, wrong keys, too-short keys refuse to start, which paths are public |
+| `PathBypassTest` | 18 disguised URLs (`/mcp;x=1`, `/%6Dcp`...) sent over a raw socket are all blocked |
+| `SecurityIntegrationTest` | No key = nothing changes in the database; unknown paths are locked too |
+| `EntryApiTest`, `UserApiTest` | Create/read/update/delete, defaults, 19 validation cases, 404s, one user can't touch another's data |
+| `PublicApiTest` | Private entries and tasks never appear publicly; the public API is read-only |
+| `TalkfolioToolsTest` | Each of the 6 MCP tools, including partial updates and task rules |
+| `McpProtocolTest` | A real MCP client connects over HTTP with `?api_key=` (exactly like claude.ai) |
+| `HealthEndpointTest`, `ProdProfileTest` | Health checks are public but reveal nothing; production settings load |
+
+GitHub Actions runs the same tests on every push (`.github/workflows/ci.yml`). Render only deploys a commit after they pass.
+
+### 8.2 The security bug the tests found (interview story)
+
+The Step 2 filter compared the **raw URL text** with `"/mcp"`. But `/mcp;x=1` and `/%6Dcp` reach the same
+endpoint while not being equal to `"/mcp"` as text, so they skipped the key check completely.
+
+The fix has two parts:
+1. **Deny by default.** Every path needs the key except a short allow-list (`/api/public/**`, `/actuator/health/**`, `/error`).
+   A forgotten or disguised path now ends up *more* locked, never less.
+2. **Check the path the server really routes to** (`getServletPath()`: already decoded and cleaned by Tomcat), not the raw text.
+
+Lesson: in security code, list what is **allowed**, not what is forbidden, and always compare normalised input.
+
+### 8.3 How the live setup fits together
+
+```
+ claude.ai ──HTTPS──▶ Render (free, Singapore)  ──SSL──▶  Neon PostgreSQL (free, Singapore)
+ visitors  ──HTTPS──▶   Docker: Spring Boot app
+ cron-job.org ─every 10 min─▶ /actuator/health/liveness   (keeps Render awake, lets Neon sleep)
+ GitHub push ──▶ GitHub Actions (tests) ──pass──▶ Render builds the Dockerfile and deploys
+```
+
+- **Secrets** (database password, API key) live only in Render's dashboard as environment variables. Never in Git.
+- **Free-tier limits:** Render sleeps after 15 min without traffic and takes about 2 min to wake (we measured ~110 s
+  startup at 0.1 CPU), hence the pinger. 750 free hours/month covers one always-on app (a month has at most 744 hours).
+  Neon sleeps after 5 min idle and wakes in under a second; the pool closes idle connections so it can sleep.
+
+### 8.4 Deploy checklist (do these in order)
+
+**1. Push the code to GitHub.** In IntelliJ: **Git → Push** (Ctrl+Shift+K). Check that the **Actions** tab on GitHub shows a green ✓.
+
+**2. Create the database on Neon** ([neon.com](https://neon.com), sign up with GitHub, no card).
+- *Create project*: name `talkfolio`, Postgres **17**, region **AWS Asia Pacific (Singapore)**.
+- Click **Connect**. Turn **Connection pooling OFF** (Flyway needs a direct connection).
+- From the connection details note the **host** (`ep-....ap-southeast-1.aws.neon.tech`), **database** (`neondb`), **user** and **password**.
+- Your `DB_URL` is: `jdbc:postgresql://<host>/neondb?sslmode=require`
+
+**3. Make a production API key** (different from your laptop one) with the PowerShell command in section 7.5. Keep it in a password manager.
+
+**4. Create the app on Render** ([render.com](https://render.com), sign in with GitHub).
+- **New + → Blueprint** → connect the `TalkFolio` repo. Render reads `render.yaml`.
+- Fill in the 4 secret values: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TALKFOLIO_API_KEY` → **Apply**.
+- Wait for the build (~5-8 min) and startup (~2 min). Then open `https://<your-app>.onrender.com/actuator/health` → `{"status":"UP"}`.
+
+**5. Create your user once** (PowerShell, replace the two values):
+```powershell
+$url = "https://<your-app>.onrender.com"; $key = "<your production key>"
+Invoke-RestMethod -Method Post "$url/api/users" -Headers @{Authorization="Bearer $key"} -ContentType "application/json" `
+  -Body '{"username":"anmol","name":"Anmol Kamalapuri","headline":"B.Tech CSE student | Java backend developer"}'
+```
+Check: `https://<your-app>.onrender.com/api/public/anmol/entries` returns `[]`.
+
+**6. Keep it awake** ([cron-job.org](https://cron-job.org), free): *Create cronjob* → URL
+`https://<your-app>.onrender.com/actuator/health/liveness` → every **10 minutes** → Save.
+
+**7. Connect Claude.** claude.ai → **Settings → Connectors → Add custom connector**:
+- Name: `TalkFolio`
+- URL: `https://<your-app>.onrender.com/mcp?api_key=<your production key>`
+- Leave the OAuth fields empty → **Add**. In a new chat, enable TalkFolio in the tools menu and say:
+  *"Add a public PROJECT called TalkFolio: my portfolio that I update by talking to Claude."*
+- Check `/api/public/anmol/entries`: your entry is there. 🎉
+
+**Treat the connector URL like a password:** it contains your key. If it ever leaks, make a new key, update it in Render
+(Environment → `TALKFOLIO_API_KEY` → Save, which redeploys) and update the connector URL.
+
+### 8.5 If something goes wrong
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Render log: `Set the TALKFOLIO_API_KEY environment variable` | Key missing or shorter than 16 characters |
+| Render log: `Could not resolve placeholder 'DB_URL'` | A database variable is missing in Render → Environment |
+| Render log: `password authentication failed` | Wrong `DB_USERNAME`/`DB_PASSWORD`, copy them again from Neon |
+| Render log: Flyway hangs or `prepared statement ... already exists` | You used Neon's *pooled* host (has `-pooler` in it). Use the direct host |
+| Claude says the connector failed | App was asleep: open `/actuator/health` once, wait 2 min, retry. Check the pinger is on |
+| `401` everywhere | Key in the URL doesn't match Render's value exactly (no spaces) |
+
+
 ## Roadmap
 
 - [x] **Step 1:** Spring Boot + PostgreSQL backend
 - [x] **Step 2:** MCP server (Spring AI) so Claude can add, update and list entries
-- [ ] **Step 3:** Your portfolio website + free deployment + connect to Claude
+- [ ] **Step 3:** Tests ✓, security fix ✓, Docker + CI ✓, free deployment + connect to Claude, portfolio website (in progress)
 - [ ] **Step 4:** Signup/login and a dashboard for every user
