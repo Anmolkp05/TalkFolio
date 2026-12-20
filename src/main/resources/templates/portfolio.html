@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${user.name} + ' | Portfolio'">Portfolio</title>
+    <meta name="description" th:content="${user.headline}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<!-- Temporary structure: the final design replaces this after Anmol approves the preview. -->
+<header>
+    <h1 th:text="${user.name}">Name</h1>
+    <p th:if="${user.headline}" th:text="${user.headline}">Headline</p>
+</header>
+<main>
+    <section id="projects" th:if="${!projects.isEmpty()}">
+        <h2>Projects</h2>
+        <article th:each="p : ${projects}" class="entry">
+            <h3 th:text="${p.title}">Title</h3>
+            <p th:if="${p.description}" th:text="${p.description}">Description</p>
+            <ul class="tags" th:if="${!p.tags.isEmpty()}">
+                <li th:each="t : ${p.tags}" th:text="${t}">tag</li>
+            </ul>
+            <a th:if="${p.link}" th:href="${p.link}" rel="noopener noreferrer" target="_blank">View</a>
+        </article>
+    </section>
+    <section id="achievements" th:if="${!achievements.isEmpty()}">
+        <h2>Achievements</h2>
+        <article th:each="a : ${achievements}" class="entry">
+            <h3 th:text="${a.title}">Title</h3>
+            <p th:if="${a.description}" th:text="${a.description}">Description</p>
+        </article>
+    </section>
+    <section id="learning" th:if="${!learnings.isEmpty()}">
+        <h2>Learning log</h2>
+        <article th:each="l : ${learnings}" class="entry">
+            <time th:datetime="${l.entryDate}" th:text="${l.entryDate}">date</time>
+            <h3 th:text="${l.title}">Title</h3>
+        </article>
+    </section>
+    <p th:if="${projects.isEmpty() and achievements.isEmpty() and learnings.isEmpty()}" class="empty">
+        Nothing here yet. Entries appear as soon as they are added through Claude.
+    </p>
+</main>
+</body>
+</html>

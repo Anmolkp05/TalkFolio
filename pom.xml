@@ -69,6 +69,12 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
         </dependency>
+        <!-- Thymeleaf (Step 3): server-side HTML templates for the portfolio page.
+             It escapes all text by default, which protects against XSS. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
         <!-- Actuator (Step 3): health endpoints that Render and the keep-awake pinger call -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

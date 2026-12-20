@@ -47,7 +47,17 @@ public class ApiKeyFilter extends OncePerRequestFilter {
     static final List<String> PUBLIC_PATHS = List.of(
             "/api/public",       // read-only public API (only public entries)
             "/actuator/health",  // "are you alive?" checks from Render and the keep-awake pinger
+            "/css",              // portfolio styles
+            "/js",               // portfolio scripts
+            "/images",           // portfolio images
+            "/fonts",            // self-hosted fonts
             "/error"             // Spring's error page, so errors render as JSON, not 401
+    );
+
+    /** Exact paths (not prefixes) anyone may open. "/" must be exact, or it would match everything. */
+    static final List<String> PUBLIC_EXACT_PATHS = List.of(
+            "/",                 // the portfolio homepage
+            "/favicon.ico"
     );
 
     private final byte[] expectedKey;
@@ -103,6 +113,9 @@ public class ApiKeyFilter extends OncePerRequestFilter {
     }
 
     static boolean isPublic(String path) {
+        if (PUBLIC_EXACT_PATHS.contains(path)) {
+            return true;
+        }
         for (String publicPath : PUBLIC_PATHS) {
             if (path.equals(publicPath) || path.startsWith(publicPath + "/")) {
                 return true;
