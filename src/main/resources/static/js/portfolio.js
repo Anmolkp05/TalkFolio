@@ -100,6 +100,9 @@
                 canvas.width = w * dpr; canvas.height = h * dpr;
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             };
+            const css = getComputedStyle(document.documentElement);
+            const accentRgb = css.getPropertyValue("--accent-rgb").trim() || "255,122,61";
+            const textRgb = css.getPropertyValue("--text-rgb").trim() || "240,234,220";
             const draw = () => {
                 ctx.clearRect(0, 0, w, h);
                 const gap = 14, cols = Math.floor(w / gap), rows = Math.floor(h / gap);
@@ -113,7 +116,7 @@
                         const wave = Math.sin(x * .35 + t) * Math.cos(y * .3 + t * .8);
                         const px = ox + x * gap, py = oy + y * gap + wave * 5;
                         const warm = wave > .55;                             // a few orange "hot" dots
-                        ctx.fillStyle = warm ? `rgba(255,122,61,${.9 * fade})` : `rgba(240,234,220,${.55 * fade})`;
+                        ctx.fillStyle = warm ? `rgba(${accentRgb},${.9 * fade})` : `rgba(${textRgb},${.55 * fade})`;
                         ctx.beginPath(); ctx.arc(px, py, warm ? 1.4 : 1, 0, Math.PI * 2); ctx.fill();
                     }
                 }
