@@ -1,0 +1,4 @@
+Fonts in this folder are self-hosted (no third-party requests from visitors' browsers):
+- Instrument Serif  - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Instrument+Serif
+- DM Sans           - SIL Open Font License 1.1 - https://fonts.google.com/specimen/DM+Sans
+- JetBrains Mono    - SIL Open Font License 1.1 - https://fonts.google.com/specimen/JetBrains+Mono

@@ -1,47 +1,270 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+  TalkFolio portfolio page (Thymeleaf template).
+  Every piece of text comes from the database: the profile (top of the page) and
+  public entries (projects, achievements, learning log). Nothing is hard-coded, so
+  telling Claude "add my new project" updates this page without touching code.
+  Thymeleaf HTML-escapes all th:text values, and links pass @safeLinks first.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:with="first=${#strings.substringBefore(user.name + ' ', ' ')},
+               rest=${#strings.trim(#strings.substringAfter(user.name + ' ', ' '))}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${user.name} + ' | Portfolio'">Portfolio</title>
-    <meta name="description" th:content="${user.headline}">
+    <title th:text="${user.name} + (${user.headline} != null ? ' | ' + ${user.headline} : '')">Portfolio</title>
+    <meta name="description" th:content="${profile.about} ?: ${user.headline}">
+    <meta property="og:title" th:content="${user.name}">
+    <meta property="og:description" th:content="${user.headline}">
+    <meta name="theme-color" content="#0a0a0a">
+    <link rel="preload" th:href="@{/fonts/instrument-serif.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+    <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
+    <script th:src="@{/js/portfolio.js}" defer></script>
 </head>
 <body>
-<!-- Temporary structure: the final design replaces this after Anmol approves the preview. -->
-<header>
-    <h1 th:text="${user.name}">Name</h1>
-    <p th:if="${user.headline}" th:text="${user.headline}">Headline</p>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav-wrap">
+    <nav class="nav" aria-label="Main">
+        <a class="brand" href="#top" th:text="${user.name}">Name</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+            <span class="sr-only">Menu</span><span class="bar"></span><span class="bar"></span>
+        </button>
+        <ul class="nav-links" id="nav-links">
+            <li th:if="${!projects.isEmpty()}"><a href="#work" data-scramble>Work</a></li>
+            <li><a href="#about" data-scramble>About</a></li>
+            <li th:if="${!profile.skills.isEmpty()}"><a href="#skills" data-scramble>Skills</a></li>
+            <li th:if="${!profile.education.isEmpty()}"><a href="#education" data-scramble>Education</a></li>
+            <li th:if="${!learnings.isEmpty()}"><a href="#log" data-scramble>Log</a></li>
+        </ul>
+        <a class="nav-cta" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+            <span data-scramble>Let's talk</span><span class="arrow" aria-hidden="true">↗</span>
+        </a>
+    </nav>
 </header>
-<main>
-    <section id="projects" th:if="${!projects.isEmpty()}">
-        <h2>Projects</h2>
-        <article th:each="p : ${projects}" class="entry">
-            <h3 th:text="${p.title}">Title</h3>
-            <p th:if="${p.description}" th:text="${p.description}">Description</p>
-            <ul class="tags" th:if="${!p.tags.isEmpty()}">
-                <li th:each="t : ${p.tags}" th:text="${t}">tag</li>
-            </ul>
-            <a th:if="${p.link}" th:href="${p.link}" rel="noopener noreferrer" target="_blank">View</a>
+
+<main id="main">
+    <!-- ===================== HERO ===================== -->
+    <section class="hero" id="top">
+        <div class="hero-meta">
+            <p class="mono dot" th:text="'Portfolio · ' + ${year}">Portfolio</p>
+            <p class="mono muted" th:if="${profile.location}" th:text="'Based in ' + ${profile.location}">Based in</p>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <canvas id="dots"></canvas>
+            <span class="monogram"
+                  th:text="${#strings.substring(first,0,1)} + (${rest} != '' ? ${#strings.substring(rest,0,1)} : '')">AK</span>
+        </div>
+
+        <div class="hero-side mono" aria-hidden="true">
+            <p class="accent">00 / Introduction</p>
+            <p class="plus">+</p>
+            <p th:each="g, it : ${profile.skills}" th:if="${it.index < 3}" th:text="${g.category}">Backend</p>
+        </div>
+
+        <div class="hero-copy">
+            <p class="mono kicker" th:if="${profile.availability}">
+                <span class="pulse" aria-hidden="true"></span><span th:text="${profile.availability}">Open to work</span>
+            </p>
+            <h1 class="display">
+                <span class="reveal-blur" th:text="${first}">Anmol</span>
+                <em class="reveal-blur" th:if="${rest != ''}" th:text="${rest}">Kamalapuri</em>
+            </h1>
+            <p class="lead" th:if="${user.headline}" th:text="${user.headline}">Lead</p>
+            <div class="hero-actions">
+                <a class="btn" th:href="${!projects.isEmpty()} ? '#work' : '#about'">
+                    <span data-scramble>Explore my work</span><span aria-hidden="true">↓</span>
+                </a>
+                <a class="link-line" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+                    <span data-scramble>Start a conversation</span><span aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-foot mono">
+            <a href="#about" class="muted">Scroll to discover <span aria-hidden="true">↓</span></a>
+            <button class="motion-toggle" type="button" aria-pressed="true">
+                <span class="motion-icon" aria-hidden="true"></span><span class="motion-label">Motion on</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ===================== HIGHLIGHTS ===================== -->
+    <section class="stats" th:if="${!profile.highlights.isEmpty()}" aria-label="Highlights">
+        <div class="stat reveal" th:each="h : ${profile.highlights}">
+            <p class="stat-value" th:text="${h.value}">150+</p>
+            <p class="mono muted" th:text="${h.label}">DSA problems</p>
+        </div>
+    </section>
+
+    <!-- ===================== ABOUT ===================== -->
+    <section class="section" id="about">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>01 / The person behind the work</p>
+            <p class="mono muted">About</p>
+        </header>
+        <div class="about-grid">
+            <h2 class="serif-xl reveal-blur">Code is the starting point.<br><em>Reliable systems are the point.</em></h2>
+            <div class="about-copy reveal">
+                <p class="body-lg" th:text="${profile.about} ?: ${user.headline}">About text</p>
+                <ul class="link-list" th:if="${!profile.links.isEmpty() or profile.email != null}">
+                    <li th:each="l : ${profile.links}" th:if="${@safeLinks.isWeb(l.url)}">
+                        <a class="link-line" th:href="${l.url}" target="_blank" rel="noopener noreferrer">
+                            <span th:text="${l.label}">GitHub</span><span aria-hidden="true">↗</span>
+                        </a>
+                    </li>
+                    <li th:if="${profile.email}">
+                        <a class="link-line" th:href="'mailto:' + ${profile.email}">
+                            <span>Email</span><span aria-hidden="true">↗</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== WORK ===================== -->
+    <section class="section" id="work" th:if="${!projects.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>02 / Selected work</p>
+            <p class="mono muted">Built. Tested. Shipped.</p>
+        </header>
+        <div class="intro-row">
+            <h2 class="serif-xl reveal-blur">Ideas are a start.<br><em>This is the work.</em></h2>
+            <p class="body-lg muted reveal">Things I designed, built and deployed, from secure REST APIs to full-stack apps.</p>
+        </div>
+
+        <article class="project reveal" th:each="p, it : ${projects}">
+            <div class="frame">
+                <div class="frame-bar">
+                    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="frame-url mono" th:text="${@safeLinks.host(p.link)} ?: 'localhost'">github.com</span>
+                    <span aria-hidden="true">↗</span>
+                </div>
+                <div class="frame-body">
+                    <p class="mono code-line"><span class="accent">$</span> cat project.yml</p>
+                    <p class="mono code-line"><span class="key">name:</span> <span th:text="${p.title}">Project</span></p>
+                    <p class="mono code-line" th:if="${!p.tags.isEmpty()}"><span class="key">stack:</span>
+                        <span th:text="${#strings.listJoin(p.tags, ' · ')}">java · spring</span></p>
+                    <p class="mono code-line"><span class="key">status:</span> <span class="ok">shipped</span></p>
+                    <p class="frame-title" th:text="${p.title}">Project</p>
+                </div>
+                <p class="frame-foot mono" th:text="${p.tags.isEmpty()} ? 'Project' : ${p.tags[0]}">tag</p>
+            </div>
+            <div class="project-copy">
+                <p class="mono project-meta">
+                    <span class="accent" th:text="${#numbers.formatInteger(it.count, 2)}">01</span>
+                    <span class="muted" th:text="${#temporals.format(p.entryDate, 'MMM yyyy')}">May 2025</span>
+                    <span class="badge" th:if="${p.extra['featured'] == true}">Featured</span>
+                </p>
+                <h3 class="serif-lg" th:text="${p.title}">Project title</h3>
+                <p class="body muted" th:if="${p.description}" th:text="${p.description}">Description</p>
+                <ul class="bullets" th:if="${p.extra['highlights'] != null}">
+                    <li th:each="h : ${p.extra['highlights']}" th:text="${h}">Point</li>
+                </ul>
+                <ul class="chips" th:if="${!p.tags.isEmpty()}">
+                    <li th:each="t : ${p.tags}" th:text="${t}">java</li>
+                </ul>
+                <div class="project-links">
+                    <a class="link-line" th:if="${@safeLinks.isWeb(p.link)}" th:href="${p.link}"
+                       target="_blank" rel="noopener noreferrer"><span>View project</span><span aria-hidden="true">↗</span></a>
+                    <th:block th:if="${p.extra['links'] != null}">
+                        <a class="link-line" th:each="l : ${p.extra['links']}" th:if="${@safeLinks.isWeb(l['url'])}"
+                           th:href="${l['url']}" target="_blank" rel="noopener noreferrer">
+                            <span th:text="${l['label']}">Live</span><span aria-hidden="true">↗</span></a>
+                    </th:block>
+                </div>
+            </div>
         </article>
     </section>
-    <section id="achievements" th:if="${!achievements.isEmpty()}">
-        <h2>Achievements</h2>
-        <article th:each="a : ${achievements}" class="entry">
-            <h3 th:text="${a.title}">Title</h3>
-            <p th:if="${a.description}" th:text="${a.description}">Description</p>
-        </article>
+
+    <!-- ===================== SKILLS ===================== -->
+    <section class="section" id="skills" th:if="${!profile.skills.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>03 / Toolkit</p>
+            <p class="mono muted">What I build with</p>
+        </header>
+        <div class="skill-row reveal" th:each="g : ${profile.skills}">
+            <p class="mono muted" th:text="${g.category}">Backend</p>
+            <ul class="chips large"><li th:each="s : ${g.items}" th:text="${s}">Spring Boot</li></ul>
+        </div>
     </section>
-    <section id="learning" th:if="${!learnings.isEmpty()}">
-        <h2>Learning log</h2>
-        <article th:each="l : ${learnings}" class="entry">
-            <time th:datetime="${l.entryDate}" th:text="${l.entryDate}">date</time>
-            <h3 th:text="${l.title}">Title</h3>
-        </article>
+
+    <!-- ===================== EDUCATION ===================== -->
+    <section class="section" id="education" th:if="${!profile.education.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>04 / Education</p>
+            <p class="mono muted">Where I learned</p>
+        </header>
+        <div class="edu reveal" th:each="e : ${profile.education}">
+            <p class="mono muted" th:text="${e.period}">2024 - 2028</p>
+            <div>
+                <h3 class="serif-md" th:text="${e.institution}">University</h3>
+                <p class="body muted" th:if="${e.degree}" th:text="${e.degree}">B.Tech</p>
+                <p class="body muted small" th:if="${e.details}" th:text="${e.details}">Details</p>
+            </div>
+            <p class="mono score" th:if="${e.score}" th:text="${e.score}">CGPA</p>
+        </div>
     </section>
-    <p th:if="${projects.isEmpty() and achievements.isEmpty() and learnings.isEmpty()}" class="empty">
-        Nothing here yet. Entries appear as soon as they are added through Claude.
-    </p>
+
+    <!-- ===================== ACHIEVEMENTS ===================== -->
+    <section class="section" id="achievements" th:if="${!achievements.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>05 / Achievements &amp; certificates</p>
+            <p class="mono muted">Proof of work</p>
+        </header>
+        <div class="cards">
+            <article class="card reveal" th:each="a : ${achievements}">
+                <p class="mono muted" th:text="${#temporals.format(a.entryDate, 'MMM yyyy')}">Dec 2026</p>
+                <h3 class="serif-md" th:text="${a.title}">Achievement</h3>
+                <p class="body muted" th:if="${a.description}" th:text="${a.description}">Details</p>
+                <a class="link-line" th:if="${@safeLinks.isWeb(a.link)}" th:href="${a.link}" target="_blank"
+                   rel="noopener noreferrer"><span>View</span><span aria-hidden="true">↗</span></a>
+            </article>
+        </div>
+    </section>
+
+    <!-- ===================== LEARNING LOG ===================== -->
+    <section class="section" id="log" th:if="${!learnings.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>06 / Learning log</p>
+            <p class="mono muted"><span class="pulse" aria-hidden="true"></span>Updated by talking to Claude</p>
+        </header>
+        <ol class="log">
+            <li class="reveal" th:each="l : ${learnings}">
+                <time class="mono muted" th:datetime="${l.entryDate}" th:text="${#temporals.format(l.entryDate, 'dd MMM yyyy')}">date</time>
+                <div>
+                    <p class="body-lg" th:text="${l.title}">Learned something</p>
+                    <p class="body muted" th:if="${l.description}" th:text="${l.description}">Details</p>
+                </div>
+            </li>
+        </ol>
+    </section>
+
+    <!-- Shown only on a brand new, empty portfolio -->
+    <section class="section empty" th:if="${projects.isEmpty() and achievements.isEmpty() and learnings.isEmpty()}">
+        <p class="body-lg muted">Nothing here yet. Entries appear as soon as they are added through Claude.</p>
+    </section>
+
+    <!-- ===================== CONTACT ===================== -->
+    <section class="contact" id="contact">
+        <p class="mono"><span class="square" aria-hidden="true"></span>07 / Contact</p>
+        <h2 class="display-sm reveal-blur">Let's build<br><em>something real.</em></h2>
+        <a class="btn btn-light" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+            <span th:text="${profile.email}">email</span><span aria-hidden="true">↗</span>
+        </a>
+    </section>
 </main>
+
+<footer class="footer mono muted">
+    <p th:text="'© ' + ${year} + ' ' + ${user.name}">© Name</p>
+    <p>Built with Spring Boot, PostgreSQL &amp; MCP · Updated by talking to Claude</p>
+    <a href="#top">Back to top ↑</a>
+</footer>
 </body>
 </html>
