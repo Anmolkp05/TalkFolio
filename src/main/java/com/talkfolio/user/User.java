@@ -1,6 +1,8 @@
 package com.talkfolio.user;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -22,6 +24,11 @@ public class User {
     @Column(length = 200)
     private String headline;
 
+    // The whole profile is one JSONB value; Hibernate converts it to/from the Profile record.
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private Profile profile = Profile.empty();
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -40,7 +47,9 @@ public class User {
     public String getName() { return name; }
     public String getHeadline() { return headline; }
     public Instant getCreatedAt() { return createdAt; }
+    public Profile getProfile() { return profile == null ? Profile.empty() : profile; }
 
     public void setName(String name) { this.name = name; }
     public void setHeadline(String headline) { this.headline = headline; }
+    public void setProfile(Profile profile) { this.profile = profile == null ? Profile.empty() : profile; }
 }

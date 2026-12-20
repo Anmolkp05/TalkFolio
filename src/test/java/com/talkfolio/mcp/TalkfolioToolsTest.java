@@ -32,13 +32,13 @@ class TalkfolioToolsTest extends IntegrationTest {
     }
 
     private EntryResponse addProject(String title) {
-        return tools.addEntry(EntryType.PROJECT, title, null, null, null, true, null, null);
+        return tools.addEntry(EntryType.PROJECT, title, null, null, null, true, null, null, null, null, null);
     }
 
     @Test
     void addEntryCreatesAnEntryForTheOwner() {
         EntryResponse e = tools.addEntry(EntryType.LEARNING, "Learned Dijkstra", "Using a priority queue",
-                "https://example.com/notes", List.of("DSA", "graphs"), true, "2026-12-18", null);
+                "https://example.com/notes", List.of("DSA", "graphs"), true, "2026-12-18", null, null, null, null);
 
         assertThat(e.id()).isPositive();
         assertThat(e.tags()).containsExactly("dsa", "graphs");
@@ -51,7 +51,7 @@ class TalkfolioToolsTest extends IntegrationTest {
 
     @Test
     void addEntryDefaultsToPrivateAndToday() {
-        EntryResponse e = tools.addEntry(EntryType.TASK, "Revise trees", null, null, null, null, null, null);
+        EntryResponse e = tools.addEntry(EntryType.TASK, "Revise trees", null, null, null, null, null, null, null, null, null);
         assertThat(e.isPublic()).isFalse();
         assertThat(e.entryDate()).isEqualTo(LocalDate.now());
         assertThat(e.status()).isEqualTo(TaskStatus.TODO);
@@ -59,15 +59,15 @@ class TalkfolioToolsTest extends IntegrationTest {
 
     @Test
     void addEntryRejectsMissingTypeOrTitle() {
-        assertThatThrownBy(() -> tools.addEntry(null, "x", null, null, null, null, null, null))
+        assertThatThrownBy(() -> tools.addEntry(null, "x", null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "  ", null, null, null, null, null, null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "  ", null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void addEntryRejectsBadDateWithAHelpfulMessage() {
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "x", null, null, null, null, "18/12/2026", null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "x", null, null, null, null, "18/12/2026", null, null, null, null))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("2026-12-19");
     }
@@ -75,10 +75,10 @@ class TalkfolioToolsTest extends IntegrationTest {
     @Test
     void toolsAreValidatedLikeTheRestApi() {
         // Before the service-layer validation fix, this reached the database and failed with a 500.
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "a".repeat(201), null, null, null, null, null, null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "a".repeat(201), null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(ConstraintViolationException.class)
                 .hasMessageContaining("title");
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "x", null, "javascript:alert(1)", null, true, null, null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "x", null, "javascript:alert(1)", null, true, null, null, null, null, null))
                 .isInstanceOf(ConstraintViolationException.class)
                 .hasMessageContaining("link");
     }
@@ -86,8 +86,8 @@ class TalkfolioToolsTest extends IntegrationTest {
     @Test
     void listEntriesFiltersByTypeAndStatus() {
         addProject("P1");
-        EntryResponse t1 = tools.addEntry(EntryType.TASK, "T1", null, null, null, null, null, null);
-        tools.addEntry(EntryType.TASK, "T2", null, null, null, null, null, null);
+        EntryResponse t1 = tools.addEntry(EntryType.TASK, "T1", null, null, null, null, null, null, null, null, null);
+        tools.addEntry(EntryType.TASK, "T2", null, null, null, null, null, null, null, null, null);
         tools.completeTask(t1.id());
 
         assertThat(tools.listEntries(null, null)).hasSize(3);
@@ -106,9 +106,9 @@ class TalkfolioToolsTest extends IntegrationTest {
     @Test
     void updateEntryChangesOnlyTheFieldsSent() {
         EntryResponse p = tools.addEntry(EntryType.PROJECT, "Old", "desc", "https://a.com", List.of("java"),
-                true, "2026-01-01", null);
+                true, "2026-01-01", null, null, null, null);
 
-        EntryResponse u = tools.updateEntry(p.id(), "New", null, null, null, null, null, null);
+        EntryResponse u = tools.updateEntry(p.id(), "New", null, null, null, null, null, null, null, null, null);
 
         assertThat(u.title()).isEqualTo("New");
         assertThat(u.description()).isEqualTo("desc");
@@ -121,21 +121,21 @@ class TalkfolioToolsTest extends IntegrationTest {
     @Test
     void updateEntryCanHideAnEntry() {
         EntryResponse p = addProject("P");
-        assertThat(tools.updateEntry(p.id(), null, null, null, null, false, null, null).isPublic()).isFalse();
+        assertThat(tools.updateEntry(p.id(), null, null, null, null, false, null, null, null, null, null).isPublic()).isFalse();
     }
 
     @Test
     void updateEntryIsValidated() {
         EntryResponse p = addProject("P");
-        assertThatThrownBy(() -> tools.updateEntry(p.id(), "", null, null, null, null, null, null))
+        assertThatThrownBy(() -> tools.updateEntry(p.id(), "", null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> tools.updateEntry(p.id(), null, null, null, null, null, null, TaskStatus.DONE))
+        assertThatThrownBy(() -> tools.updateEntry(p.id(), null, null, null, null, null, null, TaskStatus.DONE, null, null, null))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void completeTaskMarksDoneButOnlyForTasks() {
-        EntryResponse t = tools.addEntry(EntryType.TASK, "T", null, null, null, null, null, null);
+        EntryResponse t = tools.addEntry(EntryType.TASK, "T", null, null, null, null, null, null, null, null, null);
         assertThat(tools.completeTask(t.id()).status()).isEqualTo(TaskStatus.DONE);
         assertThat(tools.completeTask(t.id()).status()).isEqualTo(TaskStatus.DONE); // safe to repeat
 
@@ -160,7 +160,7 @@ class TalkfolioToolsTest extends IntegrationTest {
                 "INSERT INTO entries (user_id, type, title) VALUES (?, 'TASK', 'ravi only') RETURNING id", Long.class, ravi);
 
         assertThatThrownBy(() -> tools.getEntry(raviEntry)).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> tools.updateEntry(raviEntry, "hacked", null, null, null, null, null, null))
+        assertThatThrownBy(() -> tools.updateEntry(raviEntry, "hacked", null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> tools.completeTask(raviEntry)).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> tools.deleteEntry(raviEntry)).isInstanceOf(NotFoundException.class);

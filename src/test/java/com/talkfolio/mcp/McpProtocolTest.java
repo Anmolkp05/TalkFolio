@@ -52,7 +52,7 @@ class McpProtocolTest {
     }
 
     @Test
-    void claudeStyleConnectionListsAllSixTools() {
+    void claudeStyleConnectionListsAllEightTools() {
         try (McpSyncClient mcp = client("/mcp?api_key=" + API_KEY)) {
             McpSchema.InitializeResult init = mcp.initialize();
             assertThat(init.serverInfo().name()).isEqualTo("talkfolio");
@@ -60,7 +60,7 @@ class McpProtocolTest {
             assertThat(mcp.listTools().tools())
                     .extracting(McpSchema.Tool::name)
                     .containsExactlyInAnyOrder("add_entry", "list_entries", "get_entry",
-                            "update_entry", "complete_task", "delete_entry");
+                            "update_entry", "complete_task", "delete_entry", "get_profile", "update_profile");
         }
     }
 
@@ -99,6 +99,20 @@ class McpProtocolTest {
             assertThat(result.content().toString()).contains("entryDate");
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM entries", Integer.class)).isZero();
+    }
+
+    @Test
+    void updateProfileOverMcpAcceptsNestedLists() {
+        try (McpSyncClient mcp = client("/mcp?api_key=" + API_KEY)) {
+            mcp.initialize();
+            McpSchema.CallToolResult result = mcp.callTool(new McpSchema.CallToolRequest("update_profile", Map.of(
+                    "headline", "Java backend developer",
+                    "skills", java.util.List.of(Map.of("category", "Backend", "items", java.util.List.of("Spring Boot"))),
+                    "education", java.util.List.of(Map.of("institution", "Uni", "score", "7.99/10")))));
+            assertThat(result.isError()).as(result.content().toString()).isNotEqualTo(Boolean.TRUE);
+        }
+        assertThat(jdbc.queryForObject("SELECT profile->'skills'->0->>'category' FROM users", String.class))
+                .isEqualTo("Backend");
     }
 
     @Test
