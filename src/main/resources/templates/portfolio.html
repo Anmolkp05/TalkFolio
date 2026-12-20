@@ -50,34 +50,34 @@
 <main id="main">
     <!-- ===================== HERO ===================== -->
     <section class="hero" id="top">
-        <div class="hero-meta">
+        <div class="hero-meta intro" data-intro="1">
             <p class="mono dot" th:text="'Portfolio · ' + ${year}">Portfolio</p>
             <p class="mono muted" th:if="${profile.location}" th:text="'Based in ' + ${profile.location}">Based in</p>
         </div>
 
-        <div class="hero-art" aria-hidden="true">
+        <div class="hero-art intro intro-scale" data-intro="2" aria-hidden="true">
             <canvas id="dots"></canvas>
             <span class="monogram"
                   th:text="${#strings.substring(first,0,1)} + (${rest} != '' ? ${#strings.substring(rest,0,1)} : '')">AK</span>
         </div>
 
-        <div class="hero-side mono" aria-hidden="true">
+        <div class="hero-side mono intro" data-intro="3" aria-hidden="true">
             <p class="accent">00 / Introduction</p>
             <p class="plus">+</p>
             <p th:each="g, it : ${profile.skills}" th:if="${it.index < 3}" th:text="${g.category}">Backend</p>
         </div>
 
         <div class="hero-copy">
-            <p class="mono kicker" th:if="${profile.availability}">
+            <p class="mono kicker intro" data-intro="3" th:if="${profile.availability}">
                 <span class="pulse" aria-hidden="true"></span><span th:text="${profile.availability}">Open to work</span>
             </p>
             <h1 class="display">
-                <span class="reveal-blur" th:text="${first}">Anmol</span>
-                <em class="reveal-blur" th:if="${rest != ''}" th:text="${rest}">Kamalapuri</em>
+                <span class="name-part" data-intro="4" th:text="${first}">Anmol</span>
+                <em class="name-part" data-intro="5" th:if="${rest != ''}" th:text="${rest}">Kamalapuri</em>
             </h1>
-            <p class="lead" th:if="${user.headline}" th:text="${user.headline}">Lead</p>
-            <div class="hero-actions">
-                <a class="btn" th:href="${!projects.isEmpty()} ? '#work' : '#about'">
+            <p class="lead intro" data-intro="6" th:if="${user.headline}" th:text="${user.headline}">Lead</p>
+            <div class="hero-actions intro" data-intro="7">
+                <a class="btn" data-magnetic th:href="${!projects.isEmpty()} ? '#work' : '#about'">
                     <span data-scramble>Explore my work</span><span aria-hidden="true">↓</span>
                 </a>
                 <a class="link-line" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
@@ -86,7 +86,7 @@
             </div>
         </div>
 
-        <div class="hero-foot mono">
+        <div class="hero-foot mono intro" data-intro="8">
             <a href="#about" class="muted">Scroll to discover <span aria-hidden="true">↓</span></a>
             <button class="motion-toggle" type="button" aria-pressed="true">
                 <span class="motion-icon" aria-hidden="true"></span><span class="motion-label">Motion on</span>
@@ -97,10 +97,19 @@
     <!-- ===================== HIGHLIGHTS ===================== -->
     <section class="stats" th:if="${!profile.highlights.isEmpty()}" aria-label="Highlights">
         <div class="stat reveal" th:each="h : ${profile.highlights}">
-            <p class="stat-value" th:text="${h.value}">150+</p>
+            <p class="stat-value" data-count th:text="${h.value}">150+</p>
             <p class="mono muted" th:text="${h.label}">DSA problems</p>
         </div>
     </section>
+
+    <!-- ===================== SKILLS MARQUEE (decorative, the real list is in Toolkit) ===================== -->
+    <div class="marquee" th:if="${!profile.skills.isEmpty()}" aria-hidden="true">
+        <div class="marquee-track">
+            <th:block th:each="copy : ${#numbers.sequence(1, 2)}">
+                <th:block th:each="g : ${profile.skills}"><span th:each="s : ${g.items}" th:text="${s}">Java</span></th:block>
+            </th:block>
+        </div>
+    </div>
 
     <!-- ===================== ABOUT ===================== -->
     <section class="section" id="about">
@@ -140,7 +149,7 @@
         </div>
 
         <article class="project reveal" th:each="p, it : ${projects}">
-            <div class="frame">
+            <div class="frame" data-tilt data-spotlight>
                 <div class="frame-bar">
                     <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span class="frame-url mono" th:text="${@safeLinks.host(p.link)} ?: 'localhost'">github.com</span>
@@ -192,7 +201,7 @@
         </header>
         <div class="skill-row reveal" th:each="g : ${profile.skills}">
             <p class="mono muted" th:text="${g.category}">Backend</p>
-            <ul class="chips large"><li th:each="s : ${g.items}" th:text="${s}">Spring Boot</li></ul>
+            <ul class="chips large" data-stagger><li th:each="s : ${g.items}" th:text="${s}">Spring Boot</li></ul>
         </div>
     </section>
 
@@ -220,7 +229,7 @@
             <p class="mono muted">Proof of work</p>
         </header>
         <div class="cards">
-            <article class="card reveal" th:each="a : ${achievements}">
+            <article class="card reveal" data-spotlight th:each="a : ${achievements}">
                 <p class="mono muted" th:text="${#temporals.format(a.entryDate, 'MMM yyyy')}">Dec 2026</p>
                 <h3 class="serif-md" th:text="${a.title}">Achievement</h3>
                 <p class="body muted" th:if="${a.description}" th:text="${a.description}">Details</p>
@@ -256,7 +265,7 @@
     <section class="contact" id="contact">
         <p class="mono"><span class="square" aria-hidden="true"></span>07 / Contact</p>
         <h2 class="display-sm reveal-blur">Let's build<br><em>something real.</em></h2>
-        <a class="btn btn-light" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+        <a class="btn btn-light" data-magnetic th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
             <span th:text="${profile.email}">email</span><span aria-hidden="true">↗</span>
         </a>
     </section>
