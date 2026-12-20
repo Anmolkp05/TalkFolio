@@ -159,7 +159,8 @@
             <div class="project-copy">
                 <p class="mono project-meta">
                     <span class="accent" th:text="${#numbers.formatInteger(it.count, 2)}">01</span>
-                    <span class="muted" th:text="${#temporals.format(p.entryDate, 'MMM yyyy')}">May 2025</span>
+                    <!-- No month/year on projects on purpose: the order (featured first) tells the story. -->
+                    <span class="muted" th:if="${p.tags != null and !p.tags.isEmpty()}" th:text="${p.tags[0]}">java</span>
                     <span class="badge" th:if="${p.extra['featured'] == true}">Featured</span>
                 </p>
                 <h3 class="serif-lg" th:text="${p.title}">Project title</h3>
