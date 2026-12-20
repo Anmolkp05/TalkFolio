@@ -99,4 +99,95 @@ class PortfolioPageTest extends IntegrationTest {
     void missingOwnerIsA404NotA500() throws Exception {
         mvc.perform(get("/")).andExpect(status().isNotFound());
     }
+
+    private void insertWithExtra(long userId, String title, String extraJson) {
+        jdbc.update("INSERT INTO entries (user_id, type, title, is_public, extra) VALUES (?, 'PROJECT', ?, true, ?::jsonb)",
+                userId, title, extraJson);
+    }
+
+    @Test
+    void featuredProjectsComeFirst() throws Exception {
+        long id = createOwner();
+        insertWithExtra(id, "Older featured", "{\"featured\": true}");
+        insertWithExtra(id, "Newer normal", "{}");
+        String html = mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(html.indexOf("Older featured"))
+                .isPositive()
+                .isLessThan(html.indexOf("Newer normal"));
+    }
+
+    @Test
+    void unsafeExtraLinksAreNeverRendered() throws Exception {
+        long id = createOwner();
+        // Written straight to the DB (skipping validation) to prove the template filters bad schemes itself.
+        insertWithExtra(id, "Links test", """
+                {"links": [{"label": "Good", "url": "https://example.com/demo"},
+                           {"label": "Evil", "url": "javascript:alert(1)"},
+                           {"label": "Data", "url": "data:text/html,<b>x</b>"}]}""");
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("href=\"https://example.com/demo\"")))
+                .andExpect(content().string(not(containsString("javascript:alert"))))
+                .andExpect(content().string(not(containsString("data:text/html"))));
+    }
+
+    @Test
+    void unsafeProfileLinksAreNeverRendered() throws Exception {
+        long id = createOwner();
+        jdbc.update("UPDATE users SET profile = ?::jsonb WHERE id = ?", """
+                {"links": [{"label": "GitHub", "url": "https://github.com/Anmolkp05"},
+                           {"label": "Bad", "url": "javascript:alert(2)"}]}""", id);
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("href=\"https://github.com/Anmolkp05\"")))
+                .andExpect(content().string(not(containsString("javascript:alert"))));
+    }
+
+    @Test
+    void profileSectionsRenderWhenFilled() throws Exception {
+        long id = createOwner();
+        jdbc.update("UPDATE users SET profile = ?::jsonb WHERE id = ?", """
+                {"about": "I build backends.", "location": "Assam, India",
+                 "email": "me@example.com", "availability": "Open to internships",
+                 "education": [{"institution": "Test University", "score": "CGPA 8.1 / 10"}],
+                 "skills": [{"category": "Languages", "items": ["Java", "SQL"]}],
+                 "highlights": [{"value": "180+", "label": "Tests"}]}""", id);
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("I build backends.")))
+                .andExpect(content().string(containsString("Assam, India")))
+                .andExpect(content().string(containsString("mailto:me@example.com")))
+                .andExpect(content().string(containsString("Open to internships")))
+                .andExpect(content().string(containsString("Test University")))
+                .andExpect(content().string(containsString("CGPA 8.1 / 10")))
+                .andExpect(content().string(containsString("Languages")))
+                .andExpect(content().string(containsString("180+")));
+    }
+
+    @Test
+    void emptyProfileStillRendersWithoutErrors() throws Exception {
+        createOwner(); // profile = {} by default: every optional section must simply be hidden
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("04 / Education"))))
+                .andExpect(content().string(not(containsString("mailto:"))));
+    }
+
+    @Test
+    void onlyTheNewestLearningsAreShown() throws Exception {
+        long id = createOwner();
+        for (int i = 1; i <= PortfolioController.RECENT_LEARNINGS + 2; i++) {
+            jdbc.update("INSERT INTO entries (user_id, type, title, is_public, entry_date) VALUES (?, 'LEARNING', ?, true, current_date - ?)",
+                    id, "Learning-" + i + "-end", i);
+        }
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("Learning-1-end")))
+                .andExpect(content().string(containsString("Learning-" + PortfolioController.RECENT_LEARNINGS + "-end")))
+                .andExpect(content().string(not(containsString("Learning-" + (PortfolioController.RECENT_LEARNINGS + 1) + "-end"))));
+    }
+
+    @Test
+    void staticAssetsArePublic() throws Exception {
+        mvc.perform(get("/js/portfolio.js")).andExpect(status().isOk());
+        mvc.perform(get("/images/favicon.svg")).andExpect(status().isOk());
+        mvc.perform(get("/fonts/instrument-serif.woff2")).andExpect(status().isOk());
+    }
 }
