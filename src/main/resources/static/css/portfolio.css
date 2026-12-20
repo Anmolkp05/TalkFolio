@@ -212,6 +212,16 @@ em { font-style: italic; }
 
 /* ---------- Contact + footer ---------- */
 .contact { max-width: var(--max); margin: 0 auto; padding: clamp(6rem, 12vw, 10rem) var(--pad); display: grid; justify-items: center; text-align: center; gap: 2.5rem; }
+.contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.socials { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.social {
+    position: relative; display: grid; gap: .6rem; padding: 1.8rem; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--bg-2); overflow: hidden; transition: border-color .3s, transform .4s var(--ease);
+}
+.social > * { position: relative; z-index: 1; }
+.social-arrow { position: absolute; top: 1.6rem; right: 1.6rem; font-size: 1.4rem; color: var(--accent); transition: transform .4s var(--ease); }
+.social:hover { border-color: rgba(var(--accent-rgb), .5); transform: translateY(-4px); }
+.social:hover .social-arrow { transform: translate(4px, -4px); }
 .footer { max-width: var(--max); margin: 0 auto; padding: 2rem var(--pad) 2.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); }
 .footer a:hover { color: var(--text); }
 

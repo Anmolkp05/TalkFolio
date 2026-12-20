@@ -202,4 +202,19 @@ class PortfolioPageTest extends IntegrationTest {
                 .andExpect(content().string(not(containsString("Aug 2025"))))
                 .andExpect(content().string(not(containsString("Mar 2024"))));
     }
+
+    @Test
+    void profileLinksAppearInFindMeOnlineAndContact() throws Exception {
+        long id = createOwner();
+        jdbc.update("UPDATE users SET profile = ?::jsonb WHERE id = ?", """
+                {"email": "me@example.com",
+                 "links": [{"label": "LinkedIn", "url": "https://linkedin.com/in/someone"}]}""", id);
+        String html = mvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("Find me online")
+                .contains("linkedin.com")
+                .contains("href=\"#contact\"");
+        // About + Find me online + Contact = the LinkedIn link shows 3 times
+        org.assertj.core.api.Assertions.assertThat(html.split("href=\"https://linkedin.com/in/someone\"", -1).length - 1).isEqualTo(3);
+    }
 }

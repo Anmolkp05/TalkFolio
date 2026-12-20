@@ -41,7 +41,7 @@
             <li th:if="${!profile.education.isEmpty()}"><a href="#education" data-scramble>Education</a></li>
             <li th:if="${!learnings.isEmpty()}"><a href="#log" data-scramble>Log</a></li>
         </ul>
-        <a class="nav-cta" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+        <a class="nav-cta" href="#contact">
             <span data-scramble>Let's talk</span><span class="arrow" aria-hidden="true">↗</span>
         </a>
     </nav>
@@ -263,12 +263,34 @@
     </section>
 
     <!-- ===================== CONTACT ===================== -->
+    <!-- ===================== FIND ME ONLINE ===================== -->
+    <section class="section" id="online" th:if="${!profile.links.isEmpty()}">
+        <header class="section-head">
+            <p class="mono"><span class="square" aria-hidden="true"></span>Find me online</p>
+            <p class="mono muted">Say hello</p>
+        </header>
+        <div class="socials">
+            <a class="social reveal" data-spotlight th:each="l : ${profile.links}" th:if="${@safeLinks.isWeb(l.url)}"
+               th:href="${l.url}" target="_blank" rel="noopener noreferrer">
+                <span class="mono muted" th:text="${@safeLinks.host(l.url)}">linkedin.com</span>
+                <span class="social-name serif-lg" th:text="${l.label}">LinkedIn</span>
+                <span class="social-arrow" aria-hidden="true">↗</span>
+            </a>
+        </div>
+    </section>
+
     <section class="contact" id="contact">
         <p class="mono"><span class="square" aria-hidden="true"></span>07 / Contact</p>
         <h2 class="display-sm reveal-blur">Let's build<br><em>something real.</em></h2>
-        <a class="btn btn-light" data-magnetic th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
-            <span th:text="${profile.email}">email</span><span aria-hidden="true">↗</span>
-        </a>
+        <div class="contact-actions">
+            <a class="btn btn-light" data-magnetic th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
+                <span th:text="${profile.email}">email</span><span aria-hidden="true">↗</span>
+            </a>
+            <a class="btn" data-magnetic th:each="l : ${profile.links}" th:if="${@safeLinks.isWeb(l.url)}"
+               th:href="${l.url}" target="_blank" rel="noopener noreferrer">
+                <span th:text="${l.label}">LinkedIn</span><span aria-hidden="true">↗</span>
+            </a>
+        </div>
     </section>
 </main>
 
