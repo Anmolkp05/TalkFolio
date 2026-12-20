@@ -35,14 +35,14 @@
             <span class="sr-only">Menu</span><span class="bar"></span><span class="bar"></span>
         </button>
         <ul class="nav-links" id="nav-links">
-            <li th:if="${!projects.isEmpty()}"><a href="#work" data-scramble>Work</a></li>
-            <li><a href="#about" data-scramble>About</a></li>
-            <li th:if="${!profile.skills.isEmpty()}"><a href="#skills" data-scramble>Skills</a></li>
-            <li th:if="${!profile.education.isEmpty()}"><a href="#education" data-scramble>Education</a></li>
-            <li th:if="${!learnings.isEmpty()}"><a href="#log" data-scramble>Log</a></li>
+            <li th:if="${!projects.isEmpty()}"><a href="#work" data-roll>Work</a></li>
+            <li><a href="#about" data-roll>About</a></li>
+            <li th:if="${!profile.skills.isEmpty()}"><a href="#skills" data-roll>Skills</a></li>
+            <li th:if="${!profile.education.isEmpty()}"><a href="#education" data-roll>Education</a></li>
+            <li th:if="${!learnings.isEmpty()}"><a href="#log" data-roll>Log</a></li>
         </ul>
         <a class="nav-cta" href="#contact">
-            <span data-scramble>Let's talk</span><span class="arrow" aria-hidden="true">↗</span>
+            <span data-roll>Let's talk</span><span class="arrow" aria-hidden="true">↗</span>
         </a>
     </nav>
 </header>
@@ -78,10 +78,10 @@
             <p class="lead intro" data-intro="6" th:if="${user.headline}" th:text="${user.headline}">Lead</p>
             <div class="hero-actions intro" data-intro="7">
                 <a class="btn" data-magnetic th:href="${!projects.isEmpty()} ? '#work' : '#about'">
-                    <span data-scramble>Explore my work</span><span aria-hidden="true">↓</span>
+                    <span data-roll>Explore my work</span><span aria-hidden="true">↓</span>
                 </a>
                 <a class="link-line" th:if="${profile.email}" th:href="'mailto:' + ${profile.email}">
-                    <span data-scramble>Start a conversation</span><span aria-hidden="true">↗</span>
+                    <span data-roll>Start a conversation</span><span aria-hidden="true">↗</span>
                 </a>
             </div>
         </div>

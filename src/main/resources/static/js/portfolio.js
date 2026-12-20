@@ -4,7 +4,7 @@
  *  - scroll progress bar
  *  - fade / blur-to-sharp reveals as sections enter the screen
  *  - animated dot-wave artwork in the hero (canvas)
- *  - text "scramble" on hover for nav links and buttons
+ *  - roll-up text on hover for nav links and buttons
  *  - Motion on/off toggle (remembered), respects the OS "reduce motion" setting
  *  - mobile menu + highlighting the current section in the nav
  *  - hero intro sequence, self-drawing section lines, count-up numbers,
@@ -152,20 +152,18 @@
         }, { rootMargin: "-45% 0px -50% 0px" });
         links.forEach(l => { const s = document.querySelector(l.getAttribute("href")); if (s) spy.observe(s); });
 
-        // ---- Text scramble on hover ----
-        const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ/—·01";
-        document.querySelectorAll("[data-scramble]").forEach(el => {
-            const original = el.textContent;
-            let frame = 0, timer = null;
-            el.closest("a")?.addEventListener("mouseenter", () => {
-                if (!motion) return;
-                clearInterval(timer); frame = 0;
-                timer = setInterval(() => {
-                    el.textContent = original.split("").map((ch, i) =>
-                        ch === " " || i < frame ? ch : glyphs[Math.floor(Math.random() * glyphs.length)]).join("");
-                    if (++frame > original.length) { clearInterval(timer); el.textContent = original; }
-                }, 28);
-            });
+        // ---- Roll-up text on hover: the word slides up and a copy rolls in from below ----
+        // Two copies of the same text sit on top of each other; CSS moves them on hover.
+        // Built with textContent (never innerHTML), so it is safe with any text.
+        document.querySelectorAll("[data-roll]").forEach(el => {
+            const text = el.textContent.trim();
+            const roll = document.createElement("span");
+            roll.className = "roll";
+            const a = document.createElement("span"), b = document.createElement("span");
+            a.textContent = text; b.textContent = text; b.setAttribute("aria-hidden", "true");
+            roll.append(a, b);
+            el.textContent = "";
+            el.appendChild(roll);
         });
 
         // ---- Hero dot-wave artwork ----
