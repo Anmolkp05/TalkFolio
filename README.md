@@ -3,7 +3,7 @@
 A personal work log (projects, achievements, daily learning, tasks) that you update by **talking to Claude**.
 Anyone can use it: a developer, a video editor, an engineer. Your public entries become your portfolio.
 
-**Status:** Step 3 of 4 in progress. The backend REST API and the **MCP server** are covered by automated tests, packaged with Docker, and ready to deploy for free on Render + Neon (section 8).
+**Status:** Step 3 of 4 done. Live at **https://talkfolio.onrender.com**: a portfolio website, a REST API and an **MCP server** that Claude uses to update it. 190 automated tests, Docker, CI, free hosting on Render + Neon (sections 8 and 9).
 
 ![CI](https://github.com/Anmolkp05/TalkFolio/actions/workflows/ci.yml/badge.svg)
 
@@ -131,9 +131,12 @@ Only **two tables**. That's on purpose.
 | PUT | `/api/users/{username}/entries/{id}` | Update an entry |
 | DELETE | `/api/users/{username}/entries/{id}` | Delete an entry |
 | GET | `/api/public/{username}/entries?type=PROJECT` | Public entries only (for the portfolio) |
+| GET | `/api/public/{username}/profile` | Public profile (about, skills, education, links, highlights) |
+| GET / PATCH | `/api/users/{username}/profile` | Read / partly update your profile (only the fields you send change) |
+| GET | `/` | The portfolio website |
 | POST | `/mcp` | The MCP endpoint Claude talks to |
 
-🔒 Everything under `/api/users/**` and `/mcp` needs the API key. `/api/public/**` is open.
+🔒 Everything under `/api/users/**` and `/mcp` needs the API key. `/`, `/api/public/**`, `/actuator/health` and static files (`/css`, `/js`, `/fonts`, `/images`) are open. Anything not on that list is blocked by default.
 
 ---
 
@@ -177,6 +180,8 @@ Your Java method runs, saves the entry, and returns the result to Claude. That's
 | `update_entry` | Change only the fields you mention | "Add the GitHub link to my TalkFolio project" |
 | `complete_task` | Mark a task DONE | "I finished the LeetCode task" |
 | `delete_entry` | Delete an entry (marked *destructive*, so Claude asks you first) | "Delete the test entry" |
+
+Step 3 added two more (8 in total): `get_profile` and `update_profile` ("Update my CGPA to 8.2"), plus `links`, `highlights` and `featured` options on `add_entry` / `update_entry`.
 
 ### 7.3 How a tool works (read `TalkfolioTools.java` alongside this)
 
@@ -363,9 +368,26 @@ Check: `https://<your-app>.onrender.com/api/public/anmol/entries` returns `[]`.
 | `401` everywhere | Key in the URL doesn't match Render's value exactly (no spaces) |
 
 
+## 9. The portfolio website (what, why, how)
+
+**What:** `GET /` renders your public profile and public entries as a modern, dark, editorial-style page: hero, highlights, skills marquee, about, selected work, toolkit, education, achievements, learning log and contact.
+
+**Why server-side (Thymeleaf) and not React:** one app, one deploy, nothing extra to host, and search engines see real HTML. Thymeleaf escapes all text, so a `<script>` saved in a title shows as text instead of running.
+
+**How it stays safe:**
+- Only `is_public = true` entries are read, through the same service as the public API.
+- Links pass `SafeLinks` first: only `http://` and `https://` become clickable (no `javascript:`).
+- `SecurityHeadersFilter` sends a strict Content-Security-Policy (only our own scripts, styles and fonts), `X-Frame-Options: DENY`, `nosniff` and more. Fonts are self-hosted, so there are no outside requests.
+
+**How the motion works (plain CSS + JS, no libraries):** IntersectionObserver adds an `in` class when a section scrolls into view, and CSS transitions do the rest. Mouse effects (3D tilt, spotlight, magnetic buttons, cursor ring) only run on mouse devices. Everything is off when the visitor presses **Motion off** or their OS asks for reduced motion.
+
+**Change the look:** all colours are CSS variables at the top of `static/css/portfolio.css` (`--accent`, `--accent-rgb`, `--accent-2`, `--bg`, `--text`, `--text-rgb`).
+
+**Change the content:** just tell Claude, e.g. *"Add a featured project called X with these highlights..."* or *"Update my availability to 'Open to summer 2027 internships'"*. No code, no push.
+
 ## Roadmap
 
 - [x] **Step 1:** Spring Boot + PostgreSQL backend
 - [x] **Step 2:** MCP server (Spring AI) so Claude can add, update and list entries
-- [ ] **Step 3:** Tests ✓, security fix ✓, Docker + CI ✓, free deployment + connect to Claude, portfolio website (in progress)
+- [x] **Step 3:** Tests, security fix, Docker + CI, free deployment, Claude connector, portfolio website
 - [ ] **Step 4:** Signup/login and a dashboard for every user
