@@ -230,7 +230,8 @@
         </header>
         <div class="cards">
             <article class="card reveal" data-spotlight th:each="a : ${achievements}">
-                <p class="mono muted" th:text="${#temporals.format(a.entryDate, 'MMM yyyy')}">Dec 2026</p>
+                <!-- No dates on achievements (Anmol's choice): a label is shown instead. -->
+                <p class="mono muted" th:text="${a.tags != null and #lists.contains(a.tags, 'certificate')} ? 'Certificate' : 'Achievement'">Achievement</p>
                 <h3 class="serif-md" th:text="${a.title}">Achievement</h3>
                 <p class="body muted" th:if="${a.description}" th:text="${a.description}">Details</p>
                 <a class="link-line" th:if="${@safeLinks.isWeb(a.link)}" th:href="${a.link}" target="_blank"

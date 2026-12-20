@@ -190,4 +190,16 @@ class PortfolioPageTest extends IntegrationTest {
         mvc.perform(get("/images/favicon.svg")).andExpect(status().isOk());
         mvc.perform(get("/fonts/instrument-serif.woff2")).andExpect(status().isOk());
     }
+
+    @Test
+    void achievementsShowALabelInsteadOfADate() throws Exception {
+        long id = createOwner();
+        jdbc.update("INSERT INTO entries (user_id, type, title, is_public, entry_date, tags) VALUES (?, 'ACHIEVEMENT', 'Java cert', true, DATE '2025-08-01', ARRAY['java','certificate'])", id);
+        jdbc.update("INSERT INTO entries (user_id, type, title, is_public, entry_date) VALUES (?, 'ACHIEVEMENT', 'Hackathon', true, DATE '2024-03-01')", id);
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("Certificate")))
+                .andExpect(content().string(containsString(">Achievement<")))
+                .andExpect(content().string(not(containsString("Aug 2025"))))
+                .andExpect(content().string(not(containsString("Mar 2024"))));
+    }
 }
