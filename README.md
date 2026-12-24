@@ -9,6 +9,8 @@ Anyone can use it: a developer, a video editor, an engineer. Your public entries
 
 ---
 
+**Design documents:** [architecture and HLD, LLD, flowcharts and authentication](docs/README.md), with diagrams.
+
 ## 1. How to run it on your laptop
 
 **You need:** Java 21 (or newer) and PostgreSQL. You do *not* need Maven installed, because the project ships with `mvnw` (the Maven Wrapper downloads the right Maven for you).
